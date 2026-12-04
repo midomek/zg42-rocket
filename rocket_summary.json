@@ -1,0 +1,118 @@
+{
+ "length_mm": 409.0,
+ "diameter_mm": 42.0,
+ "mass_liftoff_g": 171.4,
+ "Xcg_mm_from_tip": 301.1,
+ "Xcp_mm_from_tip": 335.9,
+ "stability_margin_no_ballast": 0.83,
+ "nose_ballast_g": 28.6,
+ "mass_with_ballast_g": 200.0,
+ "Xcg_with_ballast_mm": 272.9,
+ "stability_margin_calibers": 1.5,
+ "motor": {
+  "name": "Estes D12-5",
+  "mass_g": 44.0,
+  "len": 70.0,
+  "avg_thrust_N": 11.8,
+  "peak_thrust_N": 29.7,
+  "max_liftoff_g": 396
+ },
+ "thrust_to_weight_avg": 6.02,
+ "thrust_to_weight_peak": 15.14,
+ "barrowman": {
+  "CNn": 2.0,
+  "Xn": 58.716,
+  "CNf": 15.832,
+  "Xf": 370.936,
+  "CN": 17.832,
+  "Xcp": 335.918
+ },
+ "parts": {
+  "nose_cone": {
+   "volume_cm3": 14.06,
+   "mass_g": 17.4,
+   "non_manifold_edges": 0,
+   "size_mm": [
+    42.0,
+    42.0,
+    156.0
+   ],
+   "z_min": 253.0
+  },
+  "upper_body": {
+   "volume_cm3": 16.55,
+   "mass_g": 20.5,
+   "non_manifold_edges": 0,
+   "size_mm": [
+    42.0,
+    42.0,
+    160.0
+   ],
+   "z_min": 123.0
+  },
+  "coupler": {
+   "volume_cm3": 11.09,
+   "mass_g": 13.7,
+   "non_manifold_edges": 0,
+   "size_mm": [
+    42.0,
+    42.0,
+    63.0
+   ],
+   "z_min": 90.0
+  },
+  "fin_can": {
+   "volume_cm3": 49.84,
+   "mass_g": 61.8,
+   "non_manifold_edges": 0,
+   "size_mm": [
+    144.8,
+    167.2,
+    120.0
+   ],
+   "z_min": 0.0
+  }
+ },
+ "mass_items": [
+  {
+   "item": "nose_cone",
+   "mass_g": 17.4,
+   "z_from_aft_mm": 309.9
+  },
+  {
+   "item": "upper_body",
+   "mass_g": 20.5,
+   "z_from_aft_mm": 203.0
+  },
+  {
+   "item": "coupler",
+   "mass_g": 13.7,
+   "z_from_aft_mm": 121.5
+  },
+  {
+   "item": "fin_can",
+   "mass_g": 61.8,
+   "z_from_aft_mm": 38.4
+  },
+  {
+   "item": "Estes D12-5 (loaded)",
+   "mass_g": 44.0,
+   "z_from_aft_mm": 37.0
+  },
+  {
+   "item": "parachute 30 cm",
+   "mass_g": 8.0,
+   "z_from_aft_mm": 233.0
+  },
+  {
+   "item": "shock cord",
+   "mass_g": 4.0,
+   "z_from_aft_mm": 273.0
+  },
+  {
+   "item": "wadding",
+   "mass_g": 2.0,
+   "z_from_aft_mm": 163.0
+  }
+ ]
+}
