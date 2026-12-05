@@ -1,14 +1,15 @@
 {
  "length_mm": 409.0,
  "diameter_mm": 42.0,
- "mass_liftoff_g": 171.4,
- "Xcg_mm_from_tip": 301.1,
+ "mass_liftoff_g": 194.5,
+ "Xcg_mm_from_tip": 271.0,
  "Xcp_mm_from_tip": 335.9,
- "stability_margin_no_ballast": 0.83,
- "nose_ballast_g": 28.6,
- "mass_with_ballast_g": 200.0,
- "Xcg_with_ballast_mm": 272.9,
- "stability_margin_calibers": 1.5,
+ "nose_solid_tip_mm": 63.3,
+ "nose_ballast_g": 0.0,
+ "mass_with_ballast_g": 194.5,
+ "Xcg_with_ballast_mm": 271.0,
+ "stability_margin_calibers": 1.55,
+ "joints": "bayonet (3 lugs, 18 deg twist, snap detent), no glue",
  "motor": {
   "name": "Estes D12-5",
   "mass_g": 44.0,
@@ -17,8 +18,8 @@
   "peak_thrust_N": 29.7,
   "max_liftoff_g": 396
  },
- "thrust_to_weight_avg": 6.02,
- "thrust_to_weight_peak": 15.14,
+ "thrust_to_weight_avg": 6.18,
+ "thrust_to_weight_peak": 15.57,
  "barrowman": {
   "CNn": 2.0,
   "Xn": 58.716,
@@ -28,20 +29,9 @@
   "Xcp": 335.918
  },
  "parts": {
-  "nose_cone": {
-   "volume_cm3": 14.06,
-   "mass_g": 17.4,
-   "non_manifold_edges": 0,
-   "size_mm": [
-    42.0,
-    42.0,
-    156.0
-   ],
-   "z_min": 253.0
-  },
   "upper_body": {
-   "volume_cm3": 16.55,
-   "mass_g": 20.5,
+   "volume_cm3": 16.49,
+   "mass_g": 20.4,
    "non_manifold_edges": 0,
    "size_mm": [
     42.0,
@@ -51,8 +41,8 @@
    "z_min": 123.0
   },
   "coupler": {
-   "volume_cm3": 11.09,
-   "mass_g": 13.7,
+   "volume_cm3": 11.11,
+   "mass_g": 13.8,
    "non_manifold_edges": 0,
    "size_mm": [
     42.0,
@@ -62,8 +52,8 @@
    "z_min": 90.0
   },
   "fin_can": {
-   "volume_cm3": 49.84,
-   "mass_g": 61.8,
+   "volume_cm3": 49.77,
+   "mass_g": 61.7,
    "non_manifold_edges": 0,
    "size_mm": [
     144.8,
@@ -71,28 +61,39 @@
     120.0
    ],
    "z_min": 0.0
+  },
+  "nose_cone": {
+   "volume_cm3": 32.76,
+   "mass_g": 40.6,
+   "non_manifold_edges": 0,
+   "size_mm": [
+    42.0,
+    42.0,
+    156.0
+   ],
+   "z_min": 253.0
   }
  },
  "mass_items": [
   {
-   "item": "nose_cone",
-   "mass_g": 17.4,
-   "z_from_aft_mm": 309.9
-  },
-  {
    "item": "upper_body",
-   "mass_g": 20.5,
-   "z_from_aft_mm": 203.0
+   "mass_g": 20.4,
+   "z_from_aft_mm": 203.3
   },
   {
    "item": "coupler",
-   "mass_g": 13.7,
+   "mass_g": 13.8,
    "z_from_aft_mm": 121.5
   },
   {
    "item": "fin_can",
-   "mass_g": 61.8,
-   "z_from_aft_mm": 38.4
+   "mass_g": 61.7,
+   "z_from_aft_mm": 38.3
+  },
+  {
+   "item": "nose_cone (solid tip)",
+   "mass_g": 40.6,
+   "z_from_aft_mm": 338.4
   },
   {
    "item": "Estes D12-5 (loaded)",

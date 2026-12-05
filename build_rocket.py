@@ -1,4 +1,4 @@
-# ZG-42 "Defying Gravity" - 3D-printable 18 mm model rocket. Blender background script (1 unit = 1 mm, z = rocket axis,
+# ZG-42 "Defying Gravity" - fully 3D-printed 24 mm model rocket (no glue, no screws, no added ballast). Blender background script (1 unit = 1 mm, z = rocket axis,
 # aft end at z = 0, nose tip at the top). Builds 4 print-ready parts, checks them, computes mass / CG / Barrowman CP,
 # exports STLs and renders (assembly, exploded, cutaway with CP/CG markers).
 #   blender -b --python build_rocket.py
@@ -52,6 +52,18 @@ def box(name, sx, sy, sz, loc, rot_z=0):
     bmesh.ops.scale(bm, vec=(sx, sy, sz), verts=bm.verts)
     bmesh.ops.rotate(bm, cent=(0, 0, 0), matrix=Matrix.Rotation(rot_z, 3, 'Z'), verts=bm.verts)
     bmesh.ops.translate(bm, vec=loc, verts=bm.verts); return mk(name, bm)
+
+def sector(name, r0, r1, z0, z1, a0, a1, n=16):
+    """Solid annular sector (r0..r1, z0..z1, angles a0..a1): used to cut the bayonet channels through the tube wall."""
+    bm = bmesh.new(); vs = []
+    for i in range(n + 1):
+        a = a0 + (a1 - a0) * i / n; c, s_ = math.cos(a), math.sin(a)
+        vs.append([bm.verts.new((r * c, r * s_, z)) for (r, z) in ((r0, z0), (r1, z0), (r1, z1), (r0, z1))])
+    bm.faces.new(vs[0][::-1]); bm.faces.new(vs[-1])
+    for i in range(n):
+        A, B = vs[i], vs[i + 1]
+        for k in range(4): bm.faces.new((A[k], A[(k + 1) % 4], B[(k + 1) % 4], B[k]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); return mk(name, bm)
 
 def nonmanifold(ob):
     bm = bmesh.new(); bm.from_mesh(ob.data); n = sum(1 for e in bm.edges if not e.is_manifold); bm.free(); return n
@@ -133,6 +145,32 @@ for k in range(3):  # 3 small vent holes (2 mm) so pressure equalises during asc
     bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=1.0, depth=6, location=(math.cos(a) * R, math.sin(a) * R, Z_UPPER + 20), rotation=(0, math.radians(90), a))
     boolean(upper, bpy.context.active_object, 'DIFFERENCE')
 
+# ---------------- BAYONET JOINTS (no glue: push, twist 18 deg, click) ----------------
+# The coupler carries 3 lugs at each end; the fin can (top) and the upper body (bottom) have L-shaped channels cut
+# through their 0.8 mm wall. A 1 mm neck (1.8 mm wide vs the 2.0 mm lug) is a snap detent the wall flexes over,
+# so the joint locks with a click and cannot rotate back by itself.
+LUG = 2.0; SLOT_W = 2.4; NECK_W = 1.8; TWIST = math.radians(18); LUG_DEPTH = 4.0
+LUG_ANG = [math.radians(30) + 2 * math.pi * k / 3 for k in range(3)]
+def lug(z, a):
+    r_in, r_out = RI - FIT - 0.2, R - 0.15
+    return box('Lug', r_out - r_in, LUG, LUG, (math.cos(a) * (r_in + r_out) / 2, math.sin(a) * (r_in + r_out) / 2, z), rot_z=a)
+def channel(body, z_lug, entry_dir):
+    """entry_dir = +1: the channel opens upwards (fin can top); -1: downwards (upper body bottom)."""
+    r0, r1 = RI - 0.4, R + 0.4
+    da = lambda mm: mm / R
+    z_edge = Z_BAND if entry_dir > 0 else Z_UPPER
+    for a in LUG_ANG:
+        a_entry = a - TWIST
+        za, zb = sorted((z_lug - entry_dir * SLOT_W / 2, z_edge + entry_dir * 1.0))
+        boolean(body, sector('Entry', r0, r1, za, zb, a_entry - da(SLOT_W / 2), a_entry + da(SLOT_W / 2)), 'DIFFERENCE')
+        boolean(body, sector('Run', r0, r1, z_lug - SLOT_W / 2, z_lug + SLOT_W / 2, a_entry, a - da(3.2)), 'DIFFERENCE')
+        boolean(body, sector('Neck', r0, r1, z_lug - NECK_W / 2, z_lug + NECK_W / 2, a - da(3.25), a - da(2.15)), 'DIFFERENCE')
+        boolean(body, sector('Pocket', r0, r1, z_lug - SLOT_W / 2, z_lug + SLOT_W / 2, a - da(2.2), a + da(1.3)), 'DIFFERENCE')
+for a in LUG_ANG:
+    boolean(coupler, lug(Z_BAND - LUG_DEPTH, a)); boolean(coupler, lug(Z_UPPER + LUG_DEPTH, a))
+channel(fincan, Z_BAND - LUG_DEPTH, +1)
+channel(upper, Z_UPPER + LUG_DEPTH, -1)
+
 # ---------------- NOSE CONE (tangent ogive 3:1, hollow, printed tip up) ----------------
 rho = (R ** 2 + NOSE_L ** 2) / (2 * R)
 def ogive_r(x):  # x = distance from the tip
@@ -140,59 +178,57 @@ def ogive_r(x):  # x = distance from the tip
 N = 60
 outer = [(ogive_r(NOSE_L * (i / N) ** 1.6), Z_NOSE + NOSE_L - NOSE_L * (i / N) ** 1.6) for i in range(N + 1)]   # tip -> base
 inner_wall = 0.8
-inner = [(max(0.0, r - inner_wall), z) for (r, z) in outer if r - inner_wall > 0.4 and z < Z_NOSE + NOSE_L - 18]
-prof = [(0.0, Z_NOSE + NOSE_L)] + outer[1:] + [(RI - FIT, Z_NOSE), (RI - FIT, Z_NOSE - SHOULDER_L), (RI - FIT - 1.4, Z_NOSE - SHOULDER_L), (RI - FIT - 1.4, Z_NOSE - 2.0), (inner[-1][0], Z_NOSE - 2.0)] \
-    + list(reversed(inner)) + [(0.0, inner[0][1])]
-nose = lathe('NoseCone', prof)
-# shock-cord eyelet under the bulkhead (inside the shoulder)
-bpy.ops.mesh.primitive_torus_add(major_radius=5, minor_radius=1.6, location=(0, 0, Z_NOSE - 2.0), rotation=(math.radians(90), 0, 0), major_segments=48, minor_segments=16)
-eye = bpy.context.active_object; boolean(nose, eye)
-boolean(nose, box('EyeCut', 30, 30, 30, (0, 0, Z_NOSE - 2.0 + 15 + 0.01)), 'DIFFERENCE') if False else None
+def build_nose(solid_tip):
+    """Ballast is printed, not added: the front `solid_tip` mm of the nose is solid PLA (sliced at 100 % infill)."""
+    inner = [(max(0.0, r - inner_wall), z) for (r, z) in outer if r - inner_wall > 0.4 and z < Z_NOSE + NOSE_L - solid_tip]
+    prof = [(0.0, Z_NOSE + NOSE_L)] + outer[1:] + [(RI - FIT, Z_NOSE), (RI - FIT, Z_NOSE - SHOULDER_L), (RI - FIT - 1.4, Z_NOSE - SHOULDER_L), (RI - FIT - 1.4, Z_NOSE - 2.0), (inner[-1][0], Z_NOSE - 2.0)] \
+        + list(reversed(inner)) + [(0.0, inner[0][1])]
+    nose = lathe('NoseCone', prof)
+    # shock-cord eyelet under the bulkhead (inside the shoulder)
+    bpy.ops.mesh.primitive_torus_add(major_radius=5, minor_radius=1.6, location=(0, 0, Z_NOSE - 2.0), rotation=(math.radians(90), 0, 0), major_segments=48, minor_segments=16)
+    boolean(nose, bpy.context.active_object)
+    return nose
 
-parts = {'nose_cone': nose, 'upper_body': upper, 'coupler': coupler, 'fin_can': fincan}
-
-# ---------------- checks: watertight + volume + mass ----------------
-report = {}
-for key, ob in parts.items():
+def props(ob):
     bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.005)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(ob.data)
-    nonman = sum(1 for e in bm.edges if not e.is_manifold); vol = abs(bm.calc_volume()) / 1000.0  # cm3
-    zc = sum((v.co.z for v in bm.verts)) / len(bm.verts); bm.free()
-    bb = [ob.matrix_world @ Vector(c) for c in ob.bound_box]
-    report[key] = {'volume_cm3': round(vol, 2), 'mass_g': round(vol * PLA, 1), 'non_manifold_edges': nonman,
-                   'size_mm': [round(max(p[i] for p in bb) - min(p[i] for p in bb), 1) for i in range(3)], 'z_min': round(min(p.z for p in bb), 1)}
-    print('PART', key, report[key])
-
-# mass properties: centroid of each part from its volume (sample-free: use vertex-weighted z as an approximation for thin shells)
-def centroid_z(ob):
-    bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.triangulate(bm, faces=bm.faces)
-    V = 0.0; Cz = 0.0
+    nonman = sum(1 for e in bm.edges if not e.is_manifold)
+    bmesh.ops.triangulate(bm, faces=bm.faces); V = Cz = 0.0
     for f in bm.faces:
-        a, b, c = (v.co for v in f.verts); v = a.dot(b.cross(c)) / 6.0; V += v; Cz += v * (a.z + b.z + c.z) / 4.0
-    bm.free(); return Cz / V
-items = []
-for key, ob in parts.items(): items.append((key, report[key]['mass_g'], centroid_z(ob)))
-# flight hardware (typical values): Estes C6-5 loaded 24.1 g (motor spans z 2..72), 30 cm parachute + lines 8 g, shock cord 4 g, wadding 2 g
-items += [(MOTOR['name'] + ' (loaded)', MOTOR['mass_g'], 2 + MOTOR['len'] / 2), ('parachute 30 cm', 8.0, Z_UPPER + 110), ('shock cord', 4.0, Z_UPPER + 150), ('wadding', 2.0, Z_UPPER + 40)]
-M = sum(m for _, m, _ in items); zcg = sum(m * z for _, m, z in items) / M
-Xcg = L_TOTAL - zcg
+        p, q, r = (v.co for v in f.verts); v = p.dot(q.cross(r)) / 6.0; V += v; Cz += v * (p.z + q.z + r.z) / 4.0
+    bm.free(); bb = [ob.matrix_world @ Vector(c) for c in ob.bound_box]; vol = abs(V) / 1000.0
+    return {'volume_cm3': round(vol, 2), 'mass_g': round(vol * PLA, 1), 'non_manifold_edges': nonman,
+            'size_mm': [round(max(pt[i] for pt in bb) - min(pt[i] for pt in bb), 1) for i in range(3)], 'z_min': round(min(pt.z for pt in bb), 1)}, Cz / V
+
+fixed = {'upper_body': upper, 'coupler': coupler, 'fin_can': fincan}
+report, cz = {}, {}
+for key, ob in fixed.items(): report[key], cz[key] = props(ob)
+hardware = [(MOTOR['name'] + ' (loaded)', MOTOR['mass_g'], 2 + MOTOR['len'] / 2), ('parachute 30 cm', 8.0, Z_UPPER + 110), ('shock cord', 4.0, Z_UPPER + 150), ('wadding', 2.0, Z_UPPER + 40)]
 fin = dict(FIN, xb=L_TOTAL - FIN['root'])
 cp = barrowman(D, NOSE_L, fin, L_TOTAL); Xcp = cp['Xcp']
-margin = (Xcp - Xcg) / D
-# without motor (CG moves forward -> more stable; recovery config)
-# nose ballast to reach the target margin: ballast sits in the nose cavity just above the bulkhead
-z_b = Z_NOSE + 22.0
-zt = L_TOTAL - (Xcp - TARGET_MARGIN * D)
-ballast = max(0.0, M * (zt - zcg) / (z_b - zt))
-M_b = M + ballast; zcg_b = (zcg * M + ballast * z_b) / M_b; Xcg_b = L_TOTAL - zcg_b; margin_b = (Xcp - Xcg_b) / D
-tw = MOTOR['avg_thrust_N'] / (M_b / 1000 * 9.81); tw_peak = MOTOR['peak_thrust_N'] / (M_b / 1000 * 9.81)
+def stability(nose):
+    rn, czn = props(nose)
+    items = [(k, report[k]['mass_g'], cz[k]) for k in fixed] + [('nose_cone (solid tip)', rn['mass_g'], czn)] + hardware
+    M = sum(m for _, m, _ in items); zcg = sum(m * z for _, m, z in items) / M
+    return (Xcp - (L_TOTAL - zcg)) / D, M, L_TOTAL - zcg, rn, items
+# solid nose-tip length for the target margin (bisection; the margin grows with the solid tip)
+lo, hi = 18.0, NOSE_L - 12.0
+for _ in range(14):
+    mid = (lo + hi) / 2; nose = build_nose(mid); m_mid = stability(nose)[0]; bpy.data.objects.remove(nose, do_unlink=True)
+    lo, hi = (mid, hi) if m_mid < TARGET_MARGIN else (lo, mid)
+SOLID_TIP = round(hi + 0.05, 1)
+nose = build_nose(SOLID_TIP)
+margin, M, Xcg, report['nose_cone'], items = stability(nose)
+for k, v in report.items(): print('PART', k, v)
+parts = {'nose_cone': nose, 'upper_body': upper, 'coupler': coupler, 'fin_can': fincan}
+tw = MOTOR['avg_thrust_N'] / (M / 1000 * 9.81); tw_peak = MOTOR['peak_thrust_N'] / (M / 1000 * 9.81)
 summary = {'length_mm': round(L_TOTAL, 1), 'diameter_mm': D, 'mass_liftoff_g': round(M, 1), 'Xcg_mm_from_tip': round(Xcg, 1), 'Xcp_mm_from_tip': round(Xcp, 1),
-           'stability_margin_no_ballast': round(margin, 2), 'nose_ballast_g': round(ballast, 1), 'mass_with_ballast_g': round(M_b, 1),
-           'Xcg_with_ballast_mm': round(Xcg_b, 1), 'stability_margin_calibers': round(margin_b, 2), 'motor': MOTOR,
+           'nose_solid_tip_mm': SOLID_TIP, 'nose_ballast_g': 0.0, 'mass_with_ballast_g': round(M, 1), 'Xcg_with_ballast_mm': round(Xcg, 1),
+           'stability_margin_calibers': round(margin, 2), 'joints': 'bayonet (3 lugs, 18 deg twist, snap detent), no glue', 'motor': MOTOR,
            'thrust_to_weight_avg': round(tw, 2), 'thrust_to_weight_peak': round(tw_peak, 2), 'barrowman': {k: round(v, 3) for k, v in cp.items()}, 'parts': report,
            'mass_items': [{'item': n, 'mass_g': m, 'z_from_aft_mm': round(z, 1)} for n, m, z in items]}
 json.dump(summary, open(os.path.join(OUT, 'rocket_summary.json'), 'w'), indent=1)
-print(f'ROCKET L {L_TOTAL:.0f} mm | mass {M:.1f} g, CG {Xcg:.1f}, CP {Xcp:.1f} mm from tip, margin {margin:.2f} cal | + nose ballast {ballast:.1f} g -> mass {M_b:.1f} g, margin {margin_b:.2f} cal | T/W avg {tw:.1f} peak {tw_peak:.1f}')
+print(f'ROCKET L {L_TOTAL:.0f} mm | mass {M:.1f} g, CG {Xcg:.1f}, CP {Xcp:.1f} mm from tip, margin {margin:.2f} cal | solid nose tip {SOLID_TIP} mm | T/W avg {tw:.1f} peak {tw_peak:.1f}')
 
 # ---------------- export STLs (each part placed on z = 0, in its print orientation) ----------------
 os.makedirs(os.path.join(OUT, 'stl'), exist_ok=True)
